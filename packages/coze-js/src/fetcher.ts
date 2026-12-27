@@ -172,6 +172,9 @@ new CozeAPI({
           buffer = lines[lines.length - 1]; // Keep the last incomplete line in the buffer
         }
       } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          throw new APIUserAbortError(error.message);
+        }
         throw handleError(error);
       }
     },

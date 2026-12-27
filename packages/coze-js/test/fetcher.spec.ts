@@ -102,6 +102,18 @@ describe('fetchAPI', () => {
     await expect(result.stream().next()).rejects.toThrow(APIUserAbortError);
   });
 
+  it('should classify native reader aborts as user cancellations', async () => {
+    const read = vi
+      .fn()
+      .mockRejectedValue(new DOMException('Aborted', 'AbortError'));
+    mockedAxios.mockResolvedValue({ data: { getReader: () => ({ read }) } });
+
+    const result = await fetchAPI('https://api.example.com/stream', {
+      isStreaming: true,
+    });
+    await expect(result.stream().next()).rejects.toThrow(APIUserAbortError);
+  });
+
   it('should handle timeout errors', async () => {
     const mockError = {
       code: 'ECONNABORTED',
