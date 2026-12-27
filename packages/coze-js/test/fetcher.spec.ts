@@ -68,6 +68,54 @@ describe('fetchAPI', () => {
     ]);
   });
 
+  it('should surface a timeout after a partial response', async () => {
+    const next = vi
+      .fn()
+      .mockResolvedValueOnce({
+        done: false,
+        value: new TextEncoder().encode('data: partial\n\n'),
+      })
+      .mockRejectedValueOnce({ code: 'ETIMEDOUT', message: 'timeout' });
+    mockedAxios.mockResolvedValue({
+      data: { [Symbol.asyncIterator]: () => ({ next }) },
+    });
+
+    const result = await fetchAPI('https://api.example.com/stream', {
+      isStreaming: true,
+    });
+    const stream = result.stream();
+    expect(await stream.next()).toEqual({
+      done: false,
+      value: { data: 'partial' },
+    });
+    await expect(stream.next()).rejects.toThrow(TimeoutError);
+  });
+
+  it('should surface cancellation while reading a browser stream', async () => {
+    const read = vi.fn().mockRejectedValue({
+      code: 'ERR_CANCELED',
+      message: 'Request aborted',
+    });
+    mockedAxios.mockResolvedValue({ data: { getReader: () => ({ read }) } });
+
+    const result = await fetchAPI('https://api.example.com/stream', {
+      isStreaming: true,
+    });
+    await expect(result.stream().next()).rejects.toThrow(APIUserAbortError);
+  });
+
+  it('should classify native reader aborts as user cancellations', async () => {
+    const read = vi
+      .fn()
+      .mockRejectedValue(new DOMException('Aborted', 'AbortError'));
+    mockedAxios.mockResolvedValue({ data: { getReader: () => ({ read }) } });
+
+    const result = await fetchAPI('https://api.example.com/stream', {
+      isStreaming: true,
+    });
+    await expect(result.stream().next()).rejects.toThrow(APIUserAbortError);
+  });
+
   it('should handle timeout errors', async () => {
     const mockError = {
       code: 'ECONNABORTED',

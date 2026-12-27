@@ -125,7 +125,9 @@ new CozeAPI({
   });
 
   return {
-    async *stream(): AsyncGenerator<ResultType> {
+    async *stream(
+      onApiError?: (error: APIError) => void,
+    ): AsyncGenerator<ResultType> {
       try {
         const stream = response.data;
         const reader = stream[Symbol.asyncIterator]
@@ -172,7 +174,12 @@ new CozeAPI({
           buffer = lines[lines.length - 1]; // Keep the last incomplete line in the buffer
         }
       } catch (error) {
-        handleError(error);
+        const apiError =
+          error instanceof Error && error.name === 'AbortError'
+            ? new APIUserAbortError(error.message)
+            : handleError(error);
+        onApiError?.(apiError);
+        throw apiError;
       }
     },
     json: () => response.data as ResultType,

@@ -194,6 +194,7 @@ export class APIClient {
     options?: RequestOptions,
   ): Promise<Rsp> {
     const fullUrl = `${this.baseURL}${apiUrl}`;
+    const onApiError = options?.onApiError || this._config?.onApiError;
 
     try {
       const fetchOptions = await this.buildOptions(method, body, options);
@@ -228,7 +229,7 @@ export class APIClient {
             );
           }
         }
-        return stream() as Rsp;
+        return stream(onApiError) as Rsp;
       }
 
       if (contentType && contentType.includes('application/json')) {
@@ -253,7 +254,6 @@ export class APIClient {
     } catch (error: unknown) {
       // Call the onApiError callback if provided
       // This handles network errors and other exceptions not caught above
-      const onApiError = options?.onApiError || this._config?.onApiError;
       if (onApiError) {
         onApiError(error as APIError);
       }
