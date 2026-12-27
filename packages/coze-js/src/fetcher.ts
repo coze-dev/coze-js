@@ -172,7 +172,7 @@ new CozeAPI({
           buffer = lines[lines.length - 1]; // Keep the last incomplete line in the buffer
         }
       } catch (error) {
-        handleError(error);
+        throw handleError(error);
       }
     },
     json: () => response.data as ResultType,
