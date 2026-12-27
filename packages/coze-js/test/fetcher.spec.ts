@@ -69,13 +69,15 @@ describe('fetchAPI', () => {
   });
 
   it('should surface a timeout after a partial response', async () => {
+    const next = vi
+      .fn()
+      .mockResolvedValueOnce({
+        done: false,
+        value: new TextEncoder().encode('data: partial\n\n'),
+      })
+      .mockRejectedValueOnce({ code: 'ETIMEDOUT', message: 'timeout' });
     mockedAxios.mockResolvedValue({
-      data: {
-        async *[Symbol.asyncIterator]() {
-          yield new TextEncoder().encode('data: partial\n\n');
-          throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
-        },
-      },
+      data: { [Symbol.asyncIterator]: () => ({ next }) },
     });
 
     const result = await fetchAPI('https://api.example.com/stream', {

@@ -123,8 +123,9 @@ describe('APIClient', () => {
     it.each([true, false])(
       'should report a body read failure once (request override: %s)',
       async override => {
-        const { fetchAPI: realFetch } =
-          await vi.importActual<typeof import('../src/fetcher')>('../src/fetcher');
+        const { fetchAPI: realFetch } = await vi.importActual<{
+          fetchAPI: typeof fetchAPI;
+        }>('../src/fetcher');
         const read = vi.fn().mockRejectedValue(new Error('connection lost'));
         const response = await realFetch('/stream', {
           isStreaming: true,
