@@ -120,6 +120,39 @@ describe('APIClient', () => {
       );
     });
 
+    it.each([true, false])(
+      'should report a body read failure once (request override: %s)',
+      async override => {
+        const { fetchAPI: realFetch } =
+          await vi.importActual<typeof import('../src/fetcher')>('../src/fetcher');
+        const read = vi.fn().mockRejectedValue(new Error('connection lost'));
+        const response = await realFetch('/stream', {
+          isStreaming: true,
+          axiosInstance: vi.fn().mockResolvedValue({
+            headers: { 'content-type': 'text/event-stream' },
+            data: { getReader: () => ({ read }) },
+          }),
+        });
+        (fetchAPI as vi.Mock).mockResolvedValue(response);
+        const onClientError = vi.fn();
+        const onRequestError = vi.fn();
+        const api = new APIClient({ ...mockConfig, onApiError: onClientError });
+        const stream = await api.makeRequest<undefined, AsyncGenerator>(
+          '/stream',
+          'GET',
+          undefined,
+          true,
+          override ? { onApiError: onRequestError } : undefined,
+        );
+        const next = stream.next();
+        await expect(next).rejects.toThrow(APIError);
+        const handler = override ? onRequestError : onClientError;
+        expect(handler).toHaveBeenCalledTimes(1);
+        await expect(next).rejects.toBe(handler.mock.calls[0][0]);
+        expect(override ? onClientError : onRequestError).not.toHaveBeenCalled();
+      },
+    );
+
     it('should handle streaming responses', async () => {
       const mockStream = vi.fn().mockReturnValue('stream-data');
       (fetchAPI as vi.Mock).mockResolvedValue({
