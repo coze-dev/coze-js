@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@coze/uniapp-api",
+      "comment": "Preserve UTF-8 characters split across streaming response chunks in WeChat mini programs.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@coze/uniapp-api"
+}
