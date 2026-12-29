@@ -88,6 +88,30 @@ describe('Weapp-EventSource', () => {
       ]);
     });
 
+    it.each([
+      { bytes: [0xc1, 0xbf], expected: '\ufffd'.repeat(2) },
+      { bytes: [0xc2, 0x80], expected: '\u0080' },
+      { bytes: [0xe0, 0x9f, 0xbf], expected: '\ufffd'.repeat(3) },
+      { bytes: [0xe0, 0xa0, 0x80], expected: '\u0800' },
+      { bytes: [0xed, 0x9f, 0xbf], expected: '\ud7ff' },
+      { bytes: [0xed, 0xa0, 0x80], expected: '\ufffd'.repeat(3) },
+      { bytes: [0xf0, 0x8f, 0xbf, 0xbf], expected: '\ufffd'.repeat(4) },
+      { bytes: [0xf0, 0x90, 0x80, 0x80], expected: '\u{10000}' },
+      { bytes: [0xf4, 0x8f, 0xbf, 0xbf], expected: '\u{10ffff}' },
+      { bytes: [0xf4, 0x90, 0x80, 0x80], expected: '\ufffd'.repeat(4) },
+    ])('handles split UTF-8 bytes $bytes', ({ bytes, expected }) => {
+      onChunk?.({ data: encoder.encode('data: ').buffer });
+      for (const byte of bytes) {
+        onChunk?.({ data: Uint8Array.of(byte).buffer });
+      }
+      onChunk?.({ data: encoder.encode('\n\ndata: ready\n\n').buffer });
+
+      expect(messages.mock.calls.map(([event]) => event.data.data)).toEqual([
+        expected,
+        'ready',
+      ]);
+    });
+
     it('preserves the next event after an incomplete UTF-8 character', () => {
       onChunk?.({
         data: Uint8Array.of(...encoder.encode('data: '), 0xf0, 0x9f).buffer,
