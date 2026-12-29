@@ -61,11 +61,11 @@ export class EventSource extends BaseEventSource {
   }
 
   private onChunkReceived() {
+    const decoder = new TextDecoder();
     // @ts-expect-error uniapp 类型定义不完整
     this.task?.onChunkReceived?.(res => {
       const octets = new Uint8Array(res.data);
-      const decoder = new TextDecoder();
-      const chunk = decoder.decode(octets);
+      const chunk = decoder.decode(octets, { stream: true });
 
       // 检查请求是否失败
       if (!this.cacheChunk) {

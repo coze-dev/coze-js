@@ -58,10 +58,10 @@ export class EventSource extends BaseEventSource {
   }
 
   private onChunkReceived() {
+    const decoder = new TextDecoder();
     this.task?.onChunkReceived(res => {
       const octets = new Uint8Array(res.data);
-      const decoder = new TextDecoder();
-      const chunk = decoder.decode(octets);
+      const chunk = decoder.decode(octets, { stream: true });
 
       // The request may be failed, so we need to check the chunk
       if (!this.cacheChunk) {
