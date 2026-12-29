@@ -113,6 +113,25 @@ describe('Chat', () => {
   });
 
   describe('createAndPoll', () => {
+    it('stops on a canceled chat and keeps request options on follow-up calls', async () => {
+      const data = { id: 'chat', conversation_id: 'conversation' };
+      const canceled = { ...data, status: ChatStatus.CANCELED };
+      const options = { signal: new AbortController().signal };
+      const post = vi
+        .spyOn(client, 'post')
+        .mockResolvedValueOnce({ data })
+        .mockResolvedValueOnce({ data: canceled })
+        .mockRejectedValue(new Error('polled after cancellation'));
+      const get = vi.spyOn(client, 'get').mockResolvedValueOnce({ data: [] });
+
+      const result = await chat.createAndPoll({ bot_id: 'bot' }, options);
+
+      expect(result).toEqual({ chat: canceled, messages: [] });
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(post.mock.calls[1][3]?.signal).toBe(options.signal);
+      expect(get.mock.calls[0][3]?.signal).toBe(options.signal);
+    });
+
     it('should create and poll a chat', async () => {
       const createMockResponse = {
         data: {
