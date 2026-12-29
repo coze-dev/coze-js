@@ -127,16 +127,17 @@ export class Chat extends APIResource {
 
     while (true) {
       await sleep(100);
-      chat = await this.retrieve(conversationId, chatId);
+      chat = await this.retrieve(conversationId, chatId, options);
       if (
-        chat.status === 'completed' ||
-        chat.status === 'failed' ||
-        chat.status === 'requires_action'
+        chat.status === ChatStatus.COMPLETED ||
+        chat.status === ChatStatus.FAILED ||
+        chat.status === ChatStatus.REQUIRES_ACTION ||
+        chat.status === ChatStatus.CANCELED
       ) {
         break;
       }
     }
-    const messageList = await this.messages.list(conversationId, chatId);
+    const messageList = await this.messages.list(conversationId, chatId, options);
     return {
       chat,
       messages: messageList,
